@@ -7,7 +7,7 @@ LDFLAGS = -L./thirdparty/raylib-6.2/src/ -l:libraylib.a -lm -lX11
 
 all: build/red
 
-raylib: ./thirdparty/raylib-6.2/src/libraylib.a
+raylib:
 	make -C thirdparty/raylib-6.2/src
 
 build/red: raylib src/*
