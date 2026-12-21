@@ -47,7 +47,11 @@ int check_keybinding(Editor *e, KeyBinding *kb)
     int acted = 0;
 
     while (rep) {
-        kb->action(e->buffer);
+        if (kb->action_type == BUFFER_ACTION) {
+            kb->buffer_action(e->buffer);
+        } else if (kb->action_type == EDITOR_ACTION) {
+            kb->editor_action(e);
+        }
         rep -= 1;
         acted = 1;
     }

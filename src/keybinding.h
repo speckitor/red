@@ -9,12 +9,20 @@ enum {
     MOD_ALT = 1 << 1,
 };
 
-typedef void (*KeyAction)(Buffer *);
+enum {
+    BUFFER_ACTION,
+    EDITOR_ACTION,
+};
+
+typedef void (*KeyBufferAction)(Buffer *);
+typedef void (*KeyEditorAction)(Editor *);
 
 typedef struct {
     int mod;
     int key;
-    KeyAction action;
+    int action_type;
+    KeyBufferAction buffer_action;
+    KeyEditorAction editor_action;
 } KeyBinding;
 
 int keybinding_mods(void);

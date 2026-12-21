@@ -32,4 +32,7 @@ Editor *editor_create(void);
 void editor_update_buffer_size(Editor *e);
 void editor_draw(Editor *e);
 
+void editor_increase_font_size(Editor *e);
+void editor_decrease_font_size(Editor *e);
+
 #endif /* _EDITOR_H_ */

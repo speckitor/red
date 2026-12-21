@@ -1,3 +1,4 @@
+#include <ctype.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -5,9 +6,52 @@
 
 #define DEFAULT_BUFFER_SIZE 1024 * 1024 * 16
 
+static int stop_char(char ch)
+{
+    switch(ch) {
+    case ' ':
+    case '\t':
+    case '\n':
+    case '`':
+    case '~':
+    case '!':
+    case '@':
+    case '#':
+    case '$':
+    case '%':
+    case '^':
+    case '&':
+    case '*':
+    case '(':
+    case ')':
+    case '-':
+    case '_':
+    case '=':
+    case '+':
+    case '[':
+    case ']':
+    case '{':
+    case '}':
+    case '\\':
+    case '|':
+    case ';':
+    case ':':
+    case '\'':
+    case '\"':
+    case '/':
+    case '.':
+    case '>':
+    case ',':
+    case '<':
+        return 1;
+    default:
+        return 0;
+    }
+}
+
 Buffer *buffer_create(Buffer *prev)
 {
-    Buffer *b = malloc(sizeof(Buffer)); 
+    Buffer *b = malloc(sizeof(Buffer));
 
     b->path = NULL;
 
@@ -19,11 +63,47 @@ Buffer *buffer_create(Buffer *prev)
     b->cur = 0;
     b->cur_line_expected = 0;
 
-    if (prev) {
-        prev->next = b;
-        b->prev = prev; 
-        b->next = NULL;
+    return b;
+}
+
+Buffer *buffer_from_path(char *path)
+{
+    Buffer *b = malloc(sizeof(Buffer));
+
+    b->path = path;
+
+    b->cur = 0;
+    b->cur_line_expected = 0;
+
+    FILE *f = fopen(path, "r");
+    if (!f) {
+        b->cap = DEFAULT_BUFFER_SIZE;
+        b->data = malloc(b->cap * sizeof(char));
+        b->data[b->cap-1] = '\0';
+        b->gap_beg = 0;
+        b->gap_end = b->cap - 2;
+        return b;
     }
+
+    if (fseek(f, 0, SEEK_END) != 0) {
+        fclose(f);
+        return b;
+    }
+
+    long len = ftell(f);
+    if (len < 0) {
+        fclose(f);
+        return NULL;
+    }
+    rewind(f);
+    size_t size = (size_t)len;
+    b->cap = size * 1.5;
+    b->data = malloc(b->cap * sizeof(char));
+
+    size_t nread = fread(b->data, 1, size, f);
+    b->data[b->cap - 1] = '\0';
+    b->gap_beg = nread;
+    b->gap_end = b->cap - 2;
 
     return b;
 }
@@ -127,6 +207,31 @@ void buffer_cursor_move_down(Buffer *b)
     size_t col = b->cur_line_expected;
 
     b->cur = next_start + (col < next_len ? col : next_len);
+}
+
+void buffer_cursor_move_left_word(Buffer *b)
+{
+    if (stop_char(buffer_char_at(b, b->cur)) && b->cur) b->cur -= 1;
+    while (b->cur > 0 && !stop_char(buffer_char_at(b, b->cur))) {
+        b->cur -= 1;
+    }
+}
+
+void buffer_cursor_move_right_word(Buffer *b)
+{
+    size_t len = buffer_length(b);
+    if (stop_char(buffer_char_at(b, b->cur)) && b->cur < len) b->cur += 1;
+    while (b->cur < len && !stop_char(buffer_char_at(b, b->cur))) {
+        b->cur += 1;
+    }
+}
+
+void buffer_cursor_move_up_paragrath(Buffer *b)
+{
+}
+
+void buffer_cursor_move_down_paragrath(Buffer *b)
+{
 }
 
 void buffer_cursor_move_line_start(Buffer *b)

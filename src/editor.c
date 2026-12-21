@@ -79,6 +79,10 @@ static void editor_draw_buffer(Editor *e)
     int cur_found = 0;
 
     for (size_t i = 0; i < b->cap - 1; ++i) { 
+        if (pos.y > e->buffer_height) {
+            break;
+        }
+
         if (i == b->gap_beg) {
             i = b->gap_end;
             continue;
@@ -131,4 +135,14 @@ void editor_draw(Editor *e)
 {
     editor_draw_buffer(e);
     editor_draw_cursor(e);
+}
+
+void editor_increase_font_size(Editor *e)
+{
+    e->font_size += 1;
+}
+
+void editor_decrease_font_size(Editor *e)
+{
+    if (e->font_size > 2) e->font_size -= 1;
 }
