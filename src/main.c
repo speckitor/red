@@ -1,66 +1,67 @@
 #include "raylib.h"
 
 #include "buffer.h"
-#include "line.h"
+#include "keybinding.h"
+#include "editor.h"
 
-static void draw_line(Buffer *b, Line *line)
-{
-    int x = 200, y = 80;
-    int font_size = 50;
-    line->data[line->gap_beg] = '\0';
+#define LEN(a) sizeof((a))/sizeof((a)[0])
 
-    int bef_w = MeasureText(line->data, font_size);
+static KeyBinding keybindings[] = {
+    {0, KEY_ENTER,     buffer_cursor_new_line},
+    {0, KEY_BACKSPACE, buffer_cursor_delete_char_before},
+    {0, KEY_DELETE,    buffer_cursor_delete_char_after},
+    {0, KEY_LEFT,      buffer_cursor_move_left},
+    {0, KEY_RIGHT,     buffer_cursor_move_right},
+    {0, KEY_UP,        buffer_cursor_move_up},
+    {0, KEY_DOWN,      buffer_cursor_move_down},
+    {0, KEY_HOME,      buffer_cursor_move_line_start},
+    {0, KEY_END,       buffer_cursor_move_line_end},
 
-    DrawText(line->data, x, y, font_size, WHITE);
-
-    int cur_w = 10;
-    size_t af_len = line->cap - line->gap_end - 1;
-    if (af_len) {
-        printf("%zu\n", af_len);
-        char *beg = &line->data[line->gap_end+1];
-        cur_w = MeasureText(TextFormat("%.*s", 1, beg), font_size);
-        DrawRectangle(x + bef_w + font_size/10, y, cur_w, font_size, RED);
-        DrawText(TextFormat("%.*s", af_len, beg), x + bef_w + font_size/10, y, font_size, WHITE);
-    } else {
-        DrawRectangle(x + bef_w, y, cur_w, font_size, RED);
-    }
-}
+    {MOD_CTRL, KEY_S, buffer_save},
+};
 
 int main(void)
 {
-    Buffer *b = buffer_create();
-
+    SetConfigFlags(FLAG_VSYNC_HINT | FLAG_WINDOW_RESIZABLE);
     InitWindow(800, 600, "Red");
 
-    int key;
+    Editor *e = editor_create();
+    e->buffer = buffer_create(NULL);
+
+    int key, mods;
+    int shortcut_used, suppress_text;
+    size_t i;
     while (!WindowShouldClose()) {
+        shortcut_used = 0;
+        for (i = 0; i < LEN(keybindings); ++i) {
+            if (check_keybinding(e, &keybindings[i]) && keybindings[i].mod) {
+                shortcut_used = 1;
+            }
+        }
+
+        mods = keybinding_mods();
+        suppress_text = shortcut_used || ((mods & MOD_CTRL) && !(mods & MOD_ALT));
+
         key = GetCharPressed();
         while (key > 0) {
-            if ((key >= 32) && (key <= 125)) {
-                line_insert_char(b->line, (char)key);
-                b->line_cur += 1;
+            if (!suppress_text && (key >= 32) && (key <= 125)) {
+                buffer_insert_char(e->buffer, (char)key);
             }
+
             key = GetCharPressed();
         }
 
-        if (IsKeyPressed(KEY_BACKSPACE)) {
-            line_delete_char_before(b->line);
-        }
-
-        if (IsKeyPressed(KEY_LEFT) && b->line_cur > 0) {
-            b->line_cur -= 1;
-            line_move_gap_left(b->line);
-        }
-        if (IsKeyPressed(KEY_RIGHT) && b->line_cur < b->line->cap - 1) {
-            b->line_cur += 1;
-            line_move_gap_right(b->line);
+        if (IsWindowResized()) {
+            e->win_width = GetScreenWidth();
+            e->win_height = GetScreenHeight();
+            editor_update_buffer_size(e);
         }
 
         BeginDrawing();
 
         ClearBackground(BLACK);
 
-        draw_line(b, b->line);
+        editor_draw(e);
 
         EndDrawing();
     }

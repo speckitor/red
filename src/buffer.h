@@ -4,17 +4,35 @@
 #include <stddef.h>
 #include <stdio.h>
 
-#include "line.h"
+typedef struct Buffer Buffer;
 
-typedef struct {
-    FILE *f;
+struct Buffer {
+    Buffer *next, *prev;
 
-    Line *lines;
+    const char *path;
 
-    Line *line;
-    size_t line_cur;
-} Buffer;
+    char *data;
+    size_t cap;
+    size_t gap_beg, gap_end;
+    size_t cur, cur_line_expected;
+};
 
-Buffer *buffer_create(void);
+Buffer *buffer_create(Buffer *prev);
+
+void buffer_save(Buffer *b);
+
+void buffer_cursor_move_left(Buffer *b);
+void buffer_cursor_move_right(Buffer *b);
+void buffer_cursor_move_up(Buffer *b);
+void buffer_cursor_move_down(Buffer *b);
+
+void buffer_cursor_move_line_start(Buffer *b);
+void buffer_cursor_move_line_end(Buffer *b);
+
+void buffer_insert_char(Buffer *b, char ch);
+void buffer_cursor_new_line(Buffer *b);
+
+void buffer_cursor_delete_char_after(Buffer *b);
+void buffer_cursor_delete_char_before(Buffer *b);
 
 #endif /* _BUFFER_H_ */
