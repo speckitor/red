@@ -2,6 +2,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "raylib.h"
+
 #include "buffer.h"
 
 #define DEFAULT_BUFFER_SIZE 1024 * 1024 * 16
@@ -60,8 +62,7 @@ Buffer *buffer_create(Buffer *prev)
     b->data[b->cap-1] = '\0';
     b->gap_beg = 0;
     b->gap_end = b->cap - 2;
-    b->cur = 0;
-    b->cur_line_expected = 0;
+    b->cur = b->cur_line_expected = b->cur_first_line = 0;
 
     return b;
 }
@@ -72,8 +73,7 @@ Buffer *buffer_from_path(char *path)
 
     b->path = path;
 
-    b->cur = 0;
-    b->cur_line_expected = 0;
+    b->cur = b->cur_line_expected = b->cur_first_line = 0;
 
     FILE *f = fopen(path, "r");
     if (!f) {
@@ -124,27 +124,37 @@ void buffer_save(Buffer *b)
     if (fclose(f) != 0) return;
 }
 
-static size_t buffer_length(Buffer *b)
+size_t buffer_length(Buffer *b)
 {
     return b->gap_beg + (b->cap - b->gap_end - 2);
 }
 
-static size_t buffer_gap_length(Buffer *b)
+size_t buffer_gap_length(Buffer *b)
 {
     return b->gap_end - b->gap_beg + 1;
 }
 
-static size_t buffer_cur_from_logical(Buffer *b, size_t cur)
+size_t buffer_cur_from_logical(Buffer *b, size_t cur)
 {
     return cur < b->gap_beg ? cur : cur + buffer_gap_length(b);
 }
 
-static char buffer_char_at(Buffer *b, size_t cur)
+char buffer_char_at(Buffer *b, size_t cur)
 {
     return b->data[buffer_cur_from_logical(b, cur)];
 }
 
-static size_t buffer_line_start(Buffer *b, size_t cur)
+int buffer_codepoint_at(Buffer *b, size_t cur, int *byte_count)
+{
+    unsigned char bytes[5] = {0};
+    size_t len = buffer_length(b);
+    for (int i = 0; i < 4 && cur + i < len; ++i) {
+        bytes[i] = (unsigned char)buffer_char_at(b, cur + i);
+    }
+    return GetCodepointNext((const char *)bytes, byte_count);
+}
+
+size_t buffer_line_start(Buffer *b, size_t cur)
 {
     while (cur > 0 && buffer_char_at(b, cur - 1) != '\n') {
         cur -= 1;
@@ -152,7 +162,7 @@ static size_t buffer_line_start(Buffer *b, size_t cur)
     return cur;
 }
 
-static size_t buffer_line_end(Buffer *b, size_t cur)
+size_t buffer_line_end(Buffer *b, size_t cur)
 {
     size_t len = buffer_length(b);
     while (cur < len && buffer_char_at(b, cur) != '\n') {
@@ -161,7 +171,7 @@ static size_t buffer_line_end(Buffer *b, size_t cur)
     return cur;
 }
 
-static size_t buffer_cur_column(Buffer *b)
+size_t buffer_cur_column(Buffer *b)
 {
     return b->cur - buffer_line_start(b, b->cur);
 }

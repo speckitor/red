@@ -10,6 +10,10 @@ typedef struct {
 
     Font font;
     int font_size;
+
+    int *codepoints;
+    size_t codepoints_count, codepoints_cap;
+
     int text_spacing_x;
     int text_spacing_y;
     int text_spacing_left;
@@ -22,6 +26,7 @@ typedef struct {
     Vector2 cur_pos;
     int cur_ch;
     float cur_width;
+    int cur_move_first_line_height;
 
     int last_key;
     float key_pressed_time;
